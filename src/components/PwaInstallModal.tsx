@@ -1,5 +1,6 @@
 import { CheckCircle2, Download, Share, Smartphone, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface PwaInstallModalProps {
   isOpen: boolean;
@@ -21,18 +22,27 @@ export function PwaInstallModal({
 }: PwaInstallModalProps) {
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-xs sm:items-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      style={{
+        paddingTop: 'max(16px, var(--safe-top))',
+        paddingBottom: 'max(16px, var(--safe-bottom))',
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -41,7 +51,7 @@ export function PwaInstallModal({
       aria-labelledby="pwa-install-title"
     >
       <div
-        className="w-full max-w-md rounded-3xl border p-6 shadow-2xl overscroll-contain animate-tab-enter"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border p-5 shadow-2xl overscroll-contain animate-modal-enter sm:p-6"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -166,6 +176,7 @@ export function PwaInstallModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

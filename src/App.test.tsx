@@ -64,13 +64,16 @@ describe('ProteinCalculator PWA v2.0.0 — Integration & Component Tests', () =>
     await user.click(screen.getByRole('button', { name: /เลิกทำ/ }));
     expect(progressBar).toHaveAttribute('aria-valuenow', '34');
 
-    // เพิ่มอาหารเองที่มี XSS payload เพื่อตรวจว่า React escape เป็นข้อความธรรมดา
+    // เพิ่มอาหารเองที่มี XSS payload เพื่อตรวจว่า React escape เป็นข้อความธรรมดา และ Modal ต้องเรนเดอร์ผ่าน Portal ใน document.body
     await user.click(screen.getByRole('button', { name: 'เพิ่มอาหารเอง' }));
     const dialog = screen.getByRole('dialog');
+    expect(dialog.parentElement).toBe(document.body);
+    expect(document.body.style.overflow).toBe('hidden');
     await user.type(within(dialog).getByLabelText(/ชื่ออาหาร/), '<img src=x onerror=alert(1)>');
     await user.type(within(dialog).getByLabelText(/โปรตีน/), '20');
     await user.click(within(dialog).getByRole('button', { name: 'บันทึกอาหาร' }));
 
+    expect(document.body.style.overflow).toBe('');
     expect(screen.getAllByText('<img src=x onerror=alert(1)>').length).toBeGreaterThan(0);
     expect(progressBar).toHaveAttribute('aria-valuenow', '54');
   });

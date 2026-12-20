@@ -24,3 +24,4 @@
    - Browser UAT (เบลล์): **PASS** (`195/195` เช็ก ทั้ง Desktop 1280×800 และ Mobile 390×844)
    - Final Subpath & Offline Proof (เฟีย): **PASS** (โหลดผ่าน `/ProteinCalculator/`, `serviceWorkerActive: true`, ปิดเน็ตแล้ว reload ยังทำงานครบ 100% ได้ค่า 99 ก./วัน, 0 console/HTTP errors, ปุ่มธีมสูง 48px ไม่ตัดบรรทัดบนจอ 390×844)
    - Tablet Responsive & Orientation Upgrade (เฟีย): **PASS** (ปรับ `manifest.orientation: 'any'`, TopNav/Calculator/Tracker/Meals รองรับ iPad แนวตั้ง `768×1024` / `820×1180` และแนวนอน `1024×768` ครบทั้ง 4 แท็บ, 0 horizontal overflow, Header ไม่ตัดบรรทัด)
+   - Modal Containment & 4-Viewport Deep Audit (เฟีย): **PASS** (แก้ต้นเหตุ CSS `transform` บน `.animate-tab-enter` + ย้าย Modal ทั้งหมดเข้า `createPortal(..., document.body)` + body scroll lock + `overflow-y-auto`, ผ่านทดสอบ 4 ขนาดหน้าจอ `390×844`, `360×640`, `768×1024`, `1280×800` ครบ 88/88 เช็ก)

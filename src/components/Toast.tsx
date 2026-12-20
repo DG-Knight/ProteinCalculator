@@ -26,7 +26,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       aria-live="polite"
     >
       <div
-        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xl animate-tab-enter"
+        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xl animate-modal-enter"
         style={{
           backgroundColor: 'var(--bg-elevated)',
           borderColor: 'var(--border-strong)',

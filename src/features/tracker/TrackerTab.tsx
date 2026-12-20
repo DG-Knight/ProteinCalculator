@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ProgressRing } from '../../components/ProgressRing';
 import { WeeklyBarChart } from '../../components/WeeklyBarChart';
 import { FOOD_CATEGORIES } from '../../data/thaiFoods';
@@ -113,11 +114,16 @@ export function TrackerTab({
 
   useEffect(() => {
     if (!customModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setCustomModalOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [customModalOpen]);
 
   const remainingGrams = Math.max(0, Math.round(activeTargetG - dailyTotals.totalProteinG));
@@ -697,26 +703,32 @@ export function TrackerTab({
         />
       </section>
 
-      {/* Modal เพิ่มอาหารเอง */}
-      {customModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-xs sm:items-center"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCustomModalOpen(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="custom-food-title"
-        >
-          <form
-            onSubmit={handleCreateCustomFood}
-            className="w-full max-w-md space-y-4 rounded-3xl border p-6 shadow-2xl overscroll-contain animate-tab-enter"
+      {/* Modal เพิ่มอาหารเอง (เรนเดอร์ผ่าน Portal ไปยัง document.body เพื่อให้ติด Viewport จริงทุกหน้าจอ) */}
+      {customModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
             style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)',
+              paddingTop: 'max(16px, var(--safe-top))',
+              paddingBottom: 'max(16px, var(--safe-bottom))',
             }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setCustomModalOpen(false);
+            }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="custom-food-title"
           >
+            <form
+              onSubmit={handleCreateCustomFood}
+              className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-3xl border p-5 shadow-2xl overscroll-contain animate-modal-enter sm:p-6"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)',
+              }}
+            >
             <div className="flex items-center justify-between gap-3">
               <h2 id="custom-food-title" className="text-lg font-bold">
                 เพิ่มอาหารเอง
@@ -871,8 +883,9 @@ export function TrackerTab({
               </button>
             </div>
           </form>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
