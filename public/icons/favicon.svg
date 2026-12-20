@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="คำนวณโปรตีนต่อวัน">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#117868"/>
+      <stop offset="38%" stop-color="#0F6B5D"/>
+      <stop offset="100%" stop-color="#124F4A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="22%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#6FD1BE" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6FD1BE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coral" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#CA533B"/>
+      <stop offset="100%" stop-color="#F49A7D"/>
+    </linearGradient>
+    <mask id="ringCut">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="10.5" cy="32" r="4.15" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect width="64" height="64" rx="14" fill="url(#glow)"/>
+  <g mask="url(#ringCut)">
+    <circle cx="32" cy="32" r="21.5" fill="none" stroke="#F7F5F0" stroke-opacity="0.2" stroke-width="4.4"/>
+    <path d="M32 10.5A21.5 21.5 0 1 1 10.5 32" fill="none" stroke="#F7F5F0" stroke-width="4.4" stroke-linecap="round"/>
+  </g>
+  <circle cx="10.5" cy="32" r="3.15" fill="url(#coral)"/>
+  <path d="M25 42.8V21h8.2a5.8 5.8 0 0 1 0 11.6H25" fill="none" stroke="#F7F5F0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31.4 43.8C31.8 36.8 37 35.4 42.8 36.4 42 43.2 36.8 44.8 31.4 43.8Z" fill="url(#coral)"/>
+  <path d="M31.1 44C34.2 41.3 36.8 39.6 39.4 38.4" fill="none" stroke="#105A50" stroke-width="1" stroke-linecap="round"/>
+</svg>

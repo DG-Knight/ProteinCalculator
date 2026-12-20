@@ -1,0 +1,59 @@
+# การตั้งค่าการบิลด์ Security Headers และ Cache-Control สำหรับดีพลอยบน Netlify (Free Tier)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Security Headers สำหรับทุกเส้นทาง
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+# ป้องกันการแคชค้างเวอร์ชันเก่าสำหรับไฟล์หลักและ Service Worker
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+# ไฟล์ asset ที่มี content hash แคชถาวร 1 ปี
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ไอคอน PWA แคช 24 ชั่วโมงพร้อมตรวจความสดใหม่
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+# Fallback ไปที่ index.html โดยไม่ทับไฟล์จริง (sw.js, manifest.webmanifest, assets, icons)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  force = false

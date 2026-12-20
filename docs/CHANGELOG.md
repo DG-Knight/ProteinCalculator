@@ -1,0 +1,20 @@
+# บันทึกการเปลี่ยนแปลง (CHANGELOG) — ProteinCalculator PWA
+
+## [2.0.0] — 2026-12-20
+### เพิ่มฟีเจอร์ใหม่ (Added)
+- **ยกระดับเป็น Production PWA เต็มรูปแบบ:** เปลี่ยนจากไฟล์ HTML เดี่ยวที่ใช้ Tailwind CDN เป็นระบบ build ด้วย Vite 8 + React 19 + TypeScript + Tailwind CSS v4 (compiled local) + `vite-plugin-pwa` (Workbox precache 27 ไฟล์, ทำงานออฟไลน์ 100%, แถบแจ้งเตือนอัปเดตเวอร์ชันใหม่)
+- **Design System "Botanical Vitality":** โทนสีสายสุขภาพสบายตาผ่านเกณฑ์ Contrast WCAG 2.2 AA ทั้งโหมดสว่างและมืด พร้อมแยกโทนชาย (Botanical Teal) / หญิง (Terracotta Rose-Clay), ฟอนต์ไทย `@fontsource/anuphan` ฝังในเครื่อง, รองรับ `viewport-fit=cover` และ `env(safe-area-inset-*)` สำหรับ iPhone
+- **แท็บคำนวณเป้าหมาย (`#calculator`):** เพิ่ม Stepper `+/-` คู่ Slider, ตัวช่วยประเมิน % ไขมันสูตร **US Navy** แบบพับเก็บได้, แบ่งมื้อ 2–5 มื้อ, และการ์ดข้อมูลเสริม **BMR / TDEE / Macro Split** (พร้อม guardrail งดลดแคลอรีช่วงตั้งครรภ์/ให้นม) + ปริมาณน้ำดื่มแนะนำต่อวัน
+- **แท็บบันทึกวันนี้ (`#tracker`):** Hero Progress Ring, **Smart Nudge** แนะนำอาหารไทย/7-11 ปิดเป้า, บันทึกน้ำดื่ม `+250 มล.`, คลังอาหารไทยโปรตีนสูง **60 รายการ** (7 หมวด), เพิ่มอาหารเอง, คัดลอกจากเมื่อวาน (คุมเพดาน 100 รายการ/วัน), ปุ่มเลิกทำ (Undo 5 วินาที), และกราฟย้อนหลัง 7 วันพร้อมแบดจ์ความสม่ำเสมอ
+- **แท็บไอเดียจัดมื้อ (`#meals`):** เทียบเป้าหมายเป็นอาหารไทยจริง (ต่อวัน / ต่อ 1 มื้อ) พร้อมชุดเมนูแนะนำ **6 ธีม** ที่กดบันทึกทั้งชุดเข้าวันนี้ได้ในแตะเดียว
+- **แท็บโปรไฟล์ & ศูนย์ PWA (`#profile`):** แชร์สรุปผ่าน Web Share API (พร้อม Clipboard + `execCommand` fallback), คู่มือติดตั้งแยก Android Chrome / iOS Safari อัตโนมัติ, สลับธีม สว่าง/มืด/ตามระบบ, ระบบสำรอง/กู้คืนไฟล์ `.json` พร้อมกล่อง Preview & Confirm และตรวจความปลอดภัย (จำกัดขนาด ≤ 2MB, ป้องกัน prototype pollution ทุกระดับลึก, ตรวจชนิดตัวเลขเข้มงวด)
+- **ชุดไอคอน PWA และไฟล์ดีพลอยครบ 3 แพลตฟอร์ม:** ไอคอนโทน Botanical Vitality ครบ 6 ไฟล์ (แยก `any` กับ `maskable` safe zone ~67% และ `apple-touch-icon` พื้นทึบ) พร้อม `.github/workflows/deploy-pages.yml` (GitHub Pages), `vercel.json` และ `netlify.toml` (Security Headers, CSP, Cache-Control)
+- **ชุดทดสอบอัตโนมัติ (Automated Tests):** 42 tests ครอบคลุม Domain Engine (Parity 100% กับ v1.0.0), Date Utils (UTC+7 safe), Thai Foods, Storage/Migration/Backup Security และ Integration/Component Tests
+
+### ปรับปรุงและแก้ไข (Changed & Fixed)
+- ลบการพึ่งพา Tailwind CDN และลบไฟล์ต้นแบบ v1 ซ้ำซ้อน (`manifest.json`, `sw.js`, `icons/`, `README.txt` → `README.md`)
+- รักษา backward compatibility โดยโอนข้อมูลเก่าจาก `localStorage` คีย์ `smart_protein_calc_v1` มาเป็น schema v2 โดยไม่ลบคีย์เดิม
+- ปรับ `workbox.globPatterns` ไม่ให้ precache ไอคอน/manifest ซ้ำซ้อน ลดขนาด precache ลงเหลือ 27 ไฟล์ (575.51 KiB)
+
+## [1.0.0] — ต้นฉบับเดิม
+- เว็บแอปคำนวณโปรตีนหน้าเดียว (`index.html`) สูตร Smart Hybrid 3 โหมด พร้อม `manifest.json` และ `sw.js` พื้นฐาน
