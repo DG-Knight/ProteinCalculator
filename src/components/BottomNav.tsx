@@ -26,7 +26,7 @@ export function BottomNav({ activeTab, onSelectTab, hasLoggedToday, hasUpdate }:
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-4 gap-1">
+      <div className="mx-auto grid h-14 max-w-lg grid-cols-4 gap-1.5 px-1">
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -35,7 +35,7 @@ export function BottomNav({ activeTab, onSelectTab, hasLoggedToday, hasUpdate }:
               type="button"
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectTab(id)}
-              className="relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 transition-colors"
+              className="relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 transition-colors"
               style={{
                 backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
                 color: isActive ? 'var(--accent-text)' : 'var(--text-muted)',
@@ -58,7 +58,7 @@ export function BottomNav({ activeTab, onSelectTab, hasLoggedToday, hasUpdate }:
                   />
                 )}
               </span>
-              <span className="text-xs font-medium leading-none">{label}</span>
+              <span className="text-xs font-medium leading-tight">{label}</span>
             </button>
           );
         })}

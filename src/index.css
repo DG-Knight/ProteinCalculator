@@ -10,7 +10,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --bottom-nav-height: 64px;
+  --header-offset: calc(max(12px, var(--safe-top)) + 57px);
+  --bottom-nav-height: 72px;
 
   /* พื้นผิวและเส้นขอบโหมดสว่าง (Warm Linen) */
   --bg-canvas: #f7f5f0;
@@ -209,9 +210,10 @@ html.dark[data-sex="female"] {
 }
 
 .safe-bottom-nav {
+  padding-top: 8px;
   padding-bottom: max(8px, var(--safe-bottom));
-  padding-left: max(8px, var(--safe-left));
-  padding-right: max(8px, var(--safe-right));
+  padding-left: max(12px, var(--safe-left));
+  padding-right: max(12px, var(--safe-right));
 }
 
 .safe-x {
@@ -224,6 +226,10 @@ html.dark[data-sex="female"] {
 }
 
 @media (min-width: 768px) {
+  :root {
+    --header-offset: calc(max(12px, var(--safe-top)) + 65px);
+  }
+
   .main-safe-bottom {
     padding-bottom: 48px;
   }
@@ -277,10 +283,10 @@ input[type="range"].botanical-slider::-moz-range-thumb {
   transition: transform 140ms ease, background-color 150ms ease;
 }
 
-/* แอนิเมชันนุ่มนวลสำหรับสลับแท็บ (ใช้เฉพาะ opacity เพื่อไม่สร้าง transform containing block ที่ทำลาย position: fixed / sticky) */
+/* แอนิเมชันนุ่มนวลสำหรับสลับแท็บ (ไม่เริ่มจาก opacity: 0 เพื่อกันจอกะพริบขาว และไม่ใช้ transform เพื่อไม่ทำลาย fixed/sticky) */
 @keyframes tabFadeIn {
   from {
-    opacity: 0;
+    opacity: 0.94;
   }
   to {
     opacity: 1;
@@ -288,14 +294,14 @@ input[type="range"].botanical-slider::-moz-range-thumb {
 }
 
 .animate-tab-enter {
-  animation: tabFadeIn 180ms ease-out;
+  animation: tabFadeIn 150ms ease-out;
 }
 
-/* แอนิเมชันสำหรับกล่อง Modal และ Toast (ไม่ใช้ forwards เพื่อไม่ทิ้ง transform ค้างหลังจบแอนิเมชัน) */
+/* แอนิเมชันสำหรับกล่อง Modal, Floating Pill และ Toast (ไม่ทิ้ง transform ค้างหลังจบแอนิเมชัน) */
 @keyframes modalPopIn {
   from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    opacity: 0.92;
+    transform: translateY(8px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -304,7 +310,7 @@ input[type="range"].botanical-slider::-moz-range-thumb {
 }
 
 .animate-modal-enter {
-  animation: modalPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: modalPopIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes ringPulseOnce {
@@ -347,8 +353,7 @@ input[type="range"].botanical-slider::-moz-range-thumb {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation: none !important;
     transition-duration: 0.01ms !important;
   }
 }

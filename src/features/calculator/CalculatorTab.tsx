@@ -1,4 +1,5 @@
 import {
+  Activity,
   ArrowRight,
   ChevronDown,
   ChevronUp,
@@ -10,7 +11,8 @@ import {
   RotateCcw,
   Ruler,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { estimateBodyFatUsNavy, formatShareSummary } from '../../domain/proteinEngine';
 import type {
   ActivityLevel,
@@ -228,10 +230,29 @@ export function CalculatorTab({
   onNotify,
 }: CalculatorTabProps) {
   const [navyOpen, setNavyOpen] = useState(false);
+  const resultCardRef = useRef<HTMLElement | null>(null);
+  const [showFloatingSummary, setShowFloatingSummary] = useState(true);
   const [bodyFatDraft, setBodyFatDraft] = useState<string>(
     profile.bodyFat === '' ? '' : String(profile.bodyFat),
   );
   const [bodyFatFocused, setBodyFatFocused] = useState(false);
+
+  // ซ่อนแถบสรุปลอยด้านล่างบนมือถือทันทีเมื่อเลื่อนลงมาถึงการ์ดผลลัพธ์หรือการ์ด BMI/BMR ด้านล่าง
+  useEffect(() => {
+    const updateVisibility = () => {
+      const el = resultCardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setShowFloatingSummary(rect.top > window.innerHeight - 96);
+    };
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    window.addEventListener('resize', updateVisibility, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateVisibility);
+      window.removeEventListener('resize', updateVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     if (!bodyFatFocused) {
@@ -313,41 +334,7 @@ export function CalculatorTab({
           : 'var(--coral)';
 
   return (
-    <div className="space-y-4 animate-tab-enter">
-      {/* แถบสรุปเป้าหมายแบบย่อบนมือถือ เพื่อให้เห็นตัวเลขเปลี่ยนทันทีโดยไม่ต้องเลื่อนลงไกล */}
-      <div
-        className="sticky top-[62px] z-20 flex items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 shadow-sm backdrop-blur-md md:hidden"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--bg-surface) 94%, transparent)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div className="min-w-0">
-          <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-            เป้าหมายโปรตีนวันนี้ ({result.methodLabel})
-          </div>
-          <div className="flex items-baseline gap-1.5 tabular-nums">
-            <span className="text-xl font-bold" style={{ color: 'var(--accent-text)' }}>
-              {result.targetRounded} ก./วัน
-            </span>
-            <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              (~{result.perMeal} ก./มื้อ)
-            </span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            document.getElementById('calc-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-semibold"
-          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-        >
-          ดูสรุป
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-
+    <div className="animate-tab-enter">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-12 lg:gap-6">
         {/* คอลัมน์ซ้าย: ฟอร์มข้อมูลร่างกาย กิจกรรม และเป้าหมาย */}
         <div className="space-y-5 md:col-span-7">
@@ -816,7 +803,12 @@ export function CalculatorTab({
       <div className="space-y-5 md:col-span-5">
         <div className="space-y-5 md:sticky md:top-20">
           {/* Hero Result Card */}
-          <section id="calc-result-card" className="botanical-hero scroll-mt-20 rounded-3xl p-6">
+          <section
+            ref={resultCardRef}
+            id="calc-result-card"
+            className="botanical-hero rounded-3xl p-6"
+            style={{ scrollMarginTop: 'calc(var(--header-offset) + 12px)' }}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
               <span className="rounded-full bg-white/18 px-3 py-1 backdrop-blur-xs">
                 {profile.sex === 'male' ? 'ผู้ชาย' : 'ผู้หญิง'} · อายุ {result.age} ปี
@@ -1003,8 +995,8 @@ export function CalculatorTab({
             </h2>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-2xl p-2.5" style={{ backgroundColor: 'var(--bg-subtle)' }}>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  BMR
+                <div className="inline-flex items-center justify-center gap-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  <Activity className="h-3 w-3" aria-hidden="true" /> BMR
                 </div>
                 <div className="mt-0.5 text-sm font-bold tabular-nums">
                   {macros.bmr.toLocaleString('en-US')}
@@ -1083,6 +1075,50 @@ export function CalculatorTab({
         </div>
       </div>
       </div>
+
+      {/* Floating Summary Pill เหนือแถบนำทางล่างบนมือถือ — แสดงเฉพาะตอนปรับฟอร์ม และซ่อนอัตโนมัติเมื่อถึงส่วนผลลัพธ์ */}
+      {showFloatingSummary &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed inset-x-4 z-20 flex justify-center md:hidden"
+            style={{ bottom: 'calc(var(--bottom-nav-height) + var(--safe-bottom) + 10px)' }}
+          >
+            <div
+              className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 shadow-lg backdrop-blur-md animate-modal-enter"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--bg-surface) 96%, transparent)',
+                borderColor: 'var(--border-strong)',
+              }}
+            >
+              <div className="min-w-0">
+                <div className="truncate text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  เป้าหมายวันนี้ · {result.methodLabel}
+                </div>
+                <div className="flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-lg font-bold" style={{ color: 'var(--accent-text)' }}>
+                    {result.targetRounded} ก./วัน
+                  </span>
+                  <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    (~{result.perMeal} ก./มื้อ)
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3.5 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-on)' }}
+              >
+                ดูสรุป
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

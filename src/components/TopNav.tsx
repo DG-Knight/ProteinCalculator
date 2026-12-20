@@ -8,6 +8,7 @@ import {
   UtensilsCrossed,
   WifiOff,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { AppTab } from '../domain/types';
 
 interface TopNavProps {
@@ -39,8 +40,30 @@ export function TopNav({
   isOnline,
   hasUpdate,
 }: TopNavProps) {
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // อัปเดตตัวแปร --header-offset ตามความสูงจริงของแถบหัว (รองรับ Notch / Dynamic Island / Status Bar ทุกรุ่น)
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof document === 'undefined') return;
+    const syncHeight = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--header-offset', `${h}px`);
+      }
+    };
+    syncHeight();
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    return undefined;
+  }, []);
+
   return (
     <header
+      ref={headerRef}
       className="sticky top-0 z-30 border-b backdrop-blur-md safe-top safe-x"
       style={{
         backgroundColor: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)',
