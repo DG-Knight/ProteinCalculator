@@ -372,5 +372,22 @@ describe('storage', () => {
     const capped = copyYesterdayLog(heavyState, '2026-12-20');
     expect(capped.copiedCount).toBe(20);
     expect(capped.nextState.logsByDate['2026-12-20'].entries).toHaveLength(100);
+
+    // 4. Export -> Reset (fresh default state updatedAt ใหม่กว่า) -> Import ต้องกู้คืน profile กลับมาครบ
+    const oldBackup = createDefaultAppState();
+    oldBackup.updatedAt = '2026-12-01T00:00:00.000Z';
+    oldBackup.profile = {
+      ...oldBackup.profile,
+      sex: 'female',
+      weight: 55,
+      height: 160,
+      femaleState: 'pregnant',
+    };
+    const freshAfterReset = createDefaultAppState();
+    freshAfterReset.updatedAt = '2026-12-20T12:00:00.000Z';
+    const restored = mergeBackupState(freshAfterReset, oldBackup);
+    expect(restored.profile.sex).toBe('female');
+    expect(restored.profile.weight).toBe(55);
+    expect(restored.profile.femaleState).toBe('pregnant');
   });
 });

@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Ruler,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { estimateBodyFatUsNavy, formatShareSummary } from '../../domain/proteinEngine';
 import type {
   ActivityLevel,
@@ -81,6 +81,31 @@ function NumberStepperField({
   onChange: (next: number) => void;
 }) {
   const clamp = (val: number) => Math.max(min, Math.min(max, Math.round(val * 10) / 10));
+  const [draft, setDraft] = useState<string>(String(value));
+  const [isFocused, setIsFocused] = useState(false);
+
+  // ซิงค์ค่าจากปุ่ม Stepper/Slider/Reset เมื่อผู้ใช้ไม่ได้กำลังพิมพ์อยู่ในช่อง
+  useEffect(() => {
+    if (!isFocused) {
+      setDraft(String(value));
+    }
+  }, [value, isFocused]);
+
+  const commitDraft = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      setDraft(String(value));
+      return;
+    }
+    const parsed = Number(trimmed);
+    if (Number.isFinite(parsed)) {
+      const next = clamp(parsed);
+      onChange(next);
+      setDraft(String(next));
+    } else {
+      setDraft(String(value));
+    }
+  };
 
   return (
     <div className="space-y-2">
@@ -91,7 +116,11 @@ function NumberStepperField({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => onChange(clamp(value - step))}
+            onClick={() => {
+              const next = clamp(value - step);
+              onChange(next);
+              setDraft(String(next));
+            }}
             className="touch-target inline-flex items-center justify-center rounded-xl border transition-colors"
             style={{
               backgroundColor: 'var(--bg-subtle)',
@@ -104,7 +133,7 @@ function NumberStepperField({
           </button>
 
           <div
-            className="flex min-w-[96px] items-center justify-center gap-1 rounded-xl border px-2.5 py-2"
+            className="flex min-h-[44px] min-w-[96px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-strong)',
@@ -117,16 +146,29 @@ function NumberStepperField({
               min={min}
               max={max}
               step={step}
-              value={value}
+              value={isFocused ? draft : String(value)}
+              onFocus={() => {
+                setIsFocused(true);
+                setDraft(String(value));
+              }}
               onChange={(event) => {
-                const parsed = Number(event.target.value);
-                if (Number.isFinite(parsed)) {
+                const raw = event.target.value;
+                setDraft(raw);
+                if (raw.trim() === '') return;
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
                   onChange(parsed);
                 }
               }}
               onBlur={(event) => {
-                const parsed = Number(event.target.value);
-                onChange(Number.isFinite(parsed) ? clamp(parsed) : min);
+                setIsFocused(false);
+                commitDraft(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  commitDraft((event.target as HTMLInputElement).value);
+                  (event.target as HTMLInputElement).blur();
+                }
               }}
               className="w-14 bg-transparent text-center font-bold outline-none tabular-nums"
               style={{ color: 'var(--text-primary)' }}
@@ -138,7 +180,11 @@ function NumberStepperField({
 
           <button
             type="button"
-            onClick={() => onChange(clamp(value + step))}
+            onClick={() => {
+              const next = clamp(value + step);
+              onChange(next);
+              setDraft(String(next));
+            }}
             className="touch-target inline-flex items-center justify-center rounded-xl border transition-colors"
             style={{
               backgroundColor: 'var(--bg-subtle)',
@@ -158,7 +204,11 @@ function NumberStepperField({
         max={sliderMax}
         step={step}
         value={Math.max(sliderMin, Math.min(sliderMax, value))}
-        onChange={(event) => onChange(Number(event.target.value))}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          onChange(next);
+          setDraft(String(next));
+        }}
         className="botanical-slider"
         aria-label={`ปรับ${label}ด้วยแถบเลื่อน`}
       />
@@ -178,6 +228,16 @@ export function CalculatorTab({
   onNotify,
 }: CalculatorTabProps) {
   const [navyOpen, setNavyOpen] = useState(false);
+  const [bodyFatDraft, setBodyFatDraft] = useState<string>(
+    profile.bodyFat === '' ? '' : String(profile.bodyFat),
+  );
+  const [bodyFatFocused, setBodyFatFocused] = useState(false);
+
+  useEffect(() => {
+    if (!bodyFatFocused) {
+      setBodyFatDraft(profile.bodyFat === '' ? '' : String(profile.bodyFat));
+    }
+  }, [profile.bodyFat, bodyFatFocused]);
 
   // เก็บข้อความดิบของช่องวัดสายวัดใน local state กัน clampProfile ล้างค่าตอนกำลังพิมพ์หลักแรก
   const [neckDraft, setNeckDraft] = useState<string>(
@@ -253,19 +313,54 @@ export function CalculatorTab({
           : 'var(--coral)';
 
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-12 lg:gap-6 animate-tab-enter">
-      {/* คอลัมน์ซ้าย: ฟอร์มข้อมูลร่างกาย กิจกรรม และเป้าหมาย */}
-      <div className="space-y-5 md:col-span-7">
-        {/* การ์ด 1: ข้อมูลร่างกาย */}
-        <section className="botanical-card rounded-3xl p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-                1. ข้อมูลร่างกายของคุณ
-              </h1>
-              <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
-                ปรับค่าแล้วผลลัพธ์ด้านขวาจะคำนวณให้อัตโนมัติทันที
-              </p>
+    <div className="space-y-4 animate-tab-enter">
+      {/* แถบสรุปเป้าหมายแบบย่อบนมือถือ เพื่อให้เห็นตัวเลขเปลี่ยนทันทีโดยไม่ต้องเลื่อนลงไกล */}
+      <div
+        className="sticky top-[62px] z-20 flex items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 shadow-sm backdrop-blur-md md:hidden"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--bg-surface) 94%, transparent)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+            เป้าหมายโปรตีนวันนี้ ({result.methodLabel})
+          </div>
+          <div className="flex items-baseline gap-1.5 tabular-nums">
+            <span className="text-xl font-bold" style={{ color: 'var(--accent-text)' }}>
+              {result.targetRounded} ก./วัน
+            </span>
+            <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              (~{result.perMeal} ก./มื้อ)
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            document.getElementById('calc-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-semibold"
+          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+        >
+          ดูสรุป
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12 lg:gap-6">
+        {/* คอลัมน์ซ้าย: ฟอร์มข้อมูลร่างกาย กิจกรรม และเป้าหมาย */}
+        <div className="space-y-5 md:col-span-7">
+          {/* การ์ด 1: ข้อมูลร่างกาย */}
+          <section className="botanical-card rounded-3xl p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+                  1. ข้อมูลร่างกายของคุณ
+                </h1>
+                <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
+                  ปรับค่าแล้วเป้าหมายโปรตีนจะคำนวณให้อัตโนมัติทันที
+                </p>
             </div>
             {profile.age >= 60 && (
               <span
@@ -412,19 +507,41 @@ export function CalculatorTab({
                   max={60}
                   step={0.1}
                   placeholder="เช่น 18"
-                  value={profile.bodyFat}
+                  value={bodyFatFocused ? bodyFatDraft : profile.bodyFat === '' ? '' : String(profile.bodyFat)}
+                  onFocus={() => {
+                    setBodyFatFocused(true);
+                    setBodyFatDraft(profile.bodyFat === '' ? '' : String(profile.bodyFat));
+                  }}
                   onChange={(event) => {
                     const raw = event.target.value;
-                    if (raw === '') {
+                    setBodyFatDraft(raw);
+                    if (raw.trim() === '') {
                       onUpdateProfile({ bodyFat: '' });
                       return;
                     }
                     const num = Number(raw);
-                    if (Number.isFinite(num)) {
+                    if (Number.isFinite(num) && num >= 3 && num <= 60) {
                       onUpdateProfile({ bodyFat: num });
                     }
                   }}
-                  className="w-24 rounded-xl border px-3 py-2 text-center font-semibold outline-none tabular-nums"
+                  onBlur={(event) => {
+                    setBodyFatFocused(false);
+                    const raw = event.target.value.trim();
+                    if (!raw) {
+                      onUpdateProfile({ bodyFat: '' });
+                      setBodyFatDraft('');
+                      return;
+                    }
+                    const num = Number(raw);
+                    if (Number.isFinite(num) && num >= 3 && num <= 60) {
+                      onUpdateProfile({ bodyFat: num });
+                      setBodyFatDraft(String(num));
+                    } else {
+                      onUpdateProfile({ bodyFat: '' });
+                      setBodyFatDraft('');
+                    }
+                  }}
+                  className="min-h-[44px] w-24 rounded-xl border px-3 py-2 text-center font-semibold outline-none tabular-nums"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-strong)',
@@ -699,7 +816,7 @@ export function CalculatorTab({
       <div className="space-y-5 md:col-span-5">
         <div className="space-y-5 md:sticky md:top-20">
           {/* Hero Result Card */}
-          <section className="botanical-hero rounded-3xl p-6">
+          <section id="calc-result-card" className="botanical-hero scroll-mt-20 rounded-3xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
               <span className="rounded-full bg-white/18 px-3 py-1 backdrop-blur-xs">
                 {profile.sex === 'male' ? 'ผู้ชาย' : 'ผู้หญิง'} · อายุ {result.age} ปี
@@ -757,9 +874,9 @@ export function CalculatorTab({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onUpdateProfile({ meals: count })}
-                      className="min-h-[40px] rounded-xl text-xs font-bold transition-colors tabular-nums"
+                      className="min-h-[44px] rounded-xl text-xs font-bold transition-colors tabular-nums"
                       style={{
-                        backgroundColor: active ? '#ffffff' : 'rgba(255,255,255,0.16)',
+                        backgroundColor: active ? '#ffffff' : 'rgba(0,0,0,0.22)',
                         color: active ? 'var(--accent-grad-to)' : '#ffffff',
                       }}
                     >
@@ -871,7 +988,7 @@ export function CalculatorTab({
             <button
               type="button"
               onClick={onResetProfile}
-              className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
               style={{ color: 'var(--text-muted)' }}
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -964,6 +1081,7 @@ export function CalculatorTab({
             )}
           </section>
         </div>
+      </div>
       </div>
     </div>
   );

@@ -72,7 +72,7 @@ export function MealsTab({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setScope(opt.id)}
-                  className="min-h-[40px] rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm"
+                  className="min-h-[44px] rounded-full px-4 text-xs font-semibold transition-colors sm:text-sm"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'transparent',
                     color: active ? 'var(--accent-on)' : 'var(--text-secondary)',
@@ -198,7 +198,7 @@ export function MealsTab({
                         <button
                           type="button"
                           onClick={() => onAddSingleFood(food, servings)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-colors"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors"
                           style={{
                             backgroundColor: 'var(--bg-subtle)',
                             borderColor: 'var(--border-subtle)',

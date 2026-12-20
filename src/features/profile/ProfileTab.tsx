@@ -145,7 +145,9 @@ export function ProfileTab({
       setPendingImport({
         rawJson: content,
         exportedAt: preview.envelope.exportedAt,
-        loggedDays: Object.keys(preview.envelope.data.logsByDate).length,
+        loggedDays: Object.values(preview.envelope.data.logsByDate).filter(
+          (log) => log.entries.length > 0,
+        ).length,
         customFoods: preview.envelope.data.customFoods.length,
       });
     } catch {

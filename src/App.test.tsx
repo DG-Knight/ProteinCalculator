@@ -161,4 +161,31 @@ describe('ProteinCalculator PWA v2.0.0 — Integration & Component Tests', () =>
       Object.defineProperty(navigator, 'share', { value: origShare, configurable: true });
     }
   });
+
+  it('Regression: พิมพ์แก้น้ำหนักตรงๆ ได้ และเป้าโปรตีนวันนี้ใน #tracker ซิงค์ตาม #calculator ทันทีแม้มีรายการบันทึกแล้ว', async () => {
+    const user = userEvent.setup();
+    window.location.hash = '#tracker';
+    render(<App />);
+
+    // เพิ่มอาหาร 1 รายการในวันนี้ (เป้าเริ่มต้น 99 ก.)
+    await user.click(screen.getByRole('button', { name: 'เพิ่ม อกไก่นุ่ม 7-11 (ซองใหญ่)' }));
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '99');
+
+    // สลับกลับไปแท็บคำนวณ แล้วลบค่าน้ำหนักเดิมพิมพ์ '58' ตรงๆ
+    const navDesktop = screen.getByRole('navigation', { name: 'เมนูนำทางหลัก (เดสก์ท็อป)' });
+    await user.click(within(navDesktop).getByRole('button', { name: 'คำนวณ' }));
+    const weightInput = screen.getByLabelText('น้ำหนัก');
+    await user.clear(weightInput);
+    await user.type(weightInput, '58');
+    await user.tab();
+
+    // 58 * 1.45 = 84.1 -> 84 ก./วัน
+    expect(screen.getByTestId('protein-target-value')).toHaveTextContent('84');
+
+    // กลับไปหน้าวันนี้ เป้าหมายต้องอัปเดตเป็น 84 ก. และรายการ 34 ก. ต้องยังอยู่ครบ
+    await user.click(within(navDesktop).getByRole('button', { name: 'วันนี้' }));
+    const pb = screen.getByRole('progressbar');
+    expect(pb).toHaveAttribute('aria-valuemax', '84');
+    expect(pb).toHaveAttribute('aria-valuenow', '34');
+  });
 });

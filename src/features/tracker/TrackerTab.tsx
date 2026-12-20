@@ -21,7 +21,6 @@ import { FOOD_CATEGORIES } from '../../data/thaiFoods';
 import {
   formatThaiShortDate,
   formatThaiWeekday,
-  shiftDateKey,
   toLocalDateKey,
 } from '../../domain/dateUtils';
 import { buildSmartNudge } from '../../domain/proteinEngine';
@@ -38,6 +37,7 @@ import type {
 interface TrackerTabProps {
   selectedDate: string;
   onSelectDate: (dateKey: string) => void;
+  onShiftDate: (deltaDays: number) => void;
   currentLog?: DailyLog;
   yesterdayLogCount: number;
   dailyTotals: { totalProteinG: number; totalCalories: number; entryCount: number };
@@ -75,6 +75,7 @@ const SERVING_CHIPS = [0.5, 1, 1.5, 2];
 export function TrackerTab({
   selectedDate,
   onSelectDate,
+  onShiftDate,
   currentLog,
   yesterdayLogCount,
   dailyTotals,
@@ -125,8 +126,6 @@ export function TrackerTab({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [customModalOpen]);
-
-  const remainingGrams = Math.max(0, Math.round(activeTargetG - dailyTotals.totalProteinG));
 
   const smartNudge = useMemo(
     () =>
@@ -219,7 +218,7 @@ export function TrackerTab({
         >
           <button
             type="button"
-            onClick={() => onSelectDate(shiftDateKey(selectedDate, -1))}
+            onClick={() => onShiftDate(-1)}
             className="touch-target inline-flex items-center justify-center rounded-full"
             aria-label="ย้อนดูวันก่อนหน้า"
           >
@@ -228,18 +227,18 @@ export function TrackerTab({
           <button
             type="button"
             onClick={() => onSelectDate(todayKey)}
-            className="min-h-[40px] rounded-full px-3 text-sm font-semibold"
+            className="min-h-[44px] whitespace-nowrap rounded-full px-3 text-sm font-semibold"
             style={{
               backgroundColor: isToday ? 'var(--accent-soft)' : 'transparent',
               color: isToday ? 'var(--accent-text)' : 'var(--text-secondary)',
             }}
           >
-            {isToday ? 'วันนี้' : formatThaiShortDate(selectedDate)}
+            {isToday ? 'วันนี้' : `${formatThaiShortDate(selectedDate)} · กลับวันนี้`}
           </button>
           <button
             type="button"
             disabled={isToday}
-            onClick={() => onSelectDate(shiftDateKey(selectedDate, 1))}
+            onClick={() => onShiftDate(1)}
             className="touch-target inline-flex items-center justify-center rounded-full disabled:opacity-35"
             aria-label="ดูวันถัดไป"
           >
@@ -264,8 +263,8 @@ export function TrackerTab({
               </div>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)' }}>ขาดอีก</div>
-              <div className="mt-0.5 text-sm font-bold tabular-nums">{remainingGrams} ก.</div>
+              <div style={{ color: 'var(--text-muted)' }}>เป้าหมาย</div>
+              <div className="mt-0.5 text-sm font-bold tabular-nums">{activeTargetG} ก.</div>
             </div>
           </div>
         </section>
@@ -435,8 +434,8 @@ export function TrackerTab({
               color: 'var(--text-secondary)',
             }}
           >
-            พร้อมเริ่มต้นวันใหม่แล้ว! แตะเพิ่มเมนูจากคลังด้านล่าง
-            {yesterdayLogCount > 0 ? ' หรือกด “คัดลอกจากเมื่อวาน” ได้เลย' : ' ได้เลยครับ'}
+            พร้อมเริ่มต้นวันใหม่แล้ว! แตะปุ่ม + เพิ่มเมนูจากคลังด้านล่าง
+            {yesterdayLogCount > 0 ? ' หรือกด “คัดลอกจากเมื่อวาน” ได้เลย' : 'ได้เลย'}
           </div>
         ) : (
           <ul className="space-y-2.5">
@@ -446,23 +445,46 @@ export function TrackerTab({
               return (
                 <li
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-3.5 py-3"
+                  className="space-y-2.5 rounded-2xl border px-3.5 py-3"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border-subtle)',
                   }}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                      {entry.name}
+                  {/* แถวบน: ชื่ออาหาร/แคลอรี ซ้าย — ยอดโปรตีน + ปุ่มลบ ขวา (ไม่ตกบรรทัดบนจอ 360px) */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                        {entry.name}
+                      </div>
+                      <div className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                        {entry.servingLabel} · {entry.servings}× · {entryCal} kcal
+                      </div>
                     </div>
-                    <div className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                      {entry.servingLabel} · {entryCal} kcal
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span
+                        className="text-right text-sm font-bold tabular-nums"
+                        style={{ color: 'var(--accent-text)' }}
+                      >
+                        +{entryProtein} ก.
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveEntry(entry.id)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:opacity-80"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label={`ลบ ${entry.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-1">
+                  {/* แถวล่าง: ตัวคูณด่วน 0.5×–2× และปุ่ม -/+ ปรับได้เกิน 2 หน่วย (Touch target ≥ 44px) */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="inline-flex flex-wrap items-center gap-1">
                       {SERVING_CHIPS.map((mult) => {
                         const active = Math.abs(entry.servings - mult) < 0.01;
                         return (
@@ -471,7 +493,7 @@ export function TrackerTab({
                             type="button"
                             aria-pressed={active}
                             onClick={() => onUpdateServings(entry.id, mult)}
-                            className="min-h-[36px] min-w-[38px] rounded-lg px-1.5 text-xs font-semibold tabular-nums transition-colors"
+                            className="min-h-[44px] min-w-[44px] rounded-xl px-2 text-xs font-semibold tabular-nums transition-colors"
                             style={{
                               backgroundColor: active ? 'var(--accent)' : 'var(--bg-surface)',
                               color: active ? 'var(--accent-on)' : 'var(--text-secondary)',
@@ -483,22 +505,46 @@ export function TrackerTab({
                       })}
                     </div>
 
-                    <span
-                      className="min-w-[60px] text-right text-sm font-bold tabular-nums"
-                      style={{ color: 'var(--accent-text)' }}
-                    >
-                      +{entryProtein} ก.
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={() => onRemoveEntry(entry.id)}
-                      className="touch-target inline-flex items-center justify-center rounded-xl transition-colors hover:opacity-80"
-                      style={{ color: 'var(--text-muted)' }}
-                      aria-label={`ลบ ${entry.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateServings(
+                            entry.id,
+                            Math.max(0.5, Math.round((entry.servings - 0.5) * 10) / 10),
+                          )
+                        }
+                        disabled={entry.servings <= 0.5}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border disabled:opacity-35"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                        aria-label={`ลดจำนวนเสิร์ฟ ${entry.name}`}
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateServings(
+                            entry.id,
+                            Math.min(10, Math.round((entry.servings + 0.5) * 10) / 10),
+                          )
+                        }
+                        disabled={entry.servings >= 10}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border disabled:opacity-35"
+                        style={{
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }}
+                        aria-label={`เพิ่มจำนวนเสิร์ฟ ${entry.name}`}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </li>
               );
@@ -534,7 +580,7 @@ export function TrackerTab({
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="ค้นหาเมนู เช่น อกไก่, ไข่ต้ม, 7-11, โทฟุซัง, whey..."
+            placeholder="ค้นหา เช่น อกไก่, ไข่ต้ม, 7-11, whey"
             aria-label="ค้นหาอาหารไทย"
             className="w-full rounded-2xl border py-2.5 pl-10 pr-4 outline-none"
             style={{
@@ -559,7 +605,7 @@ export function TrackerTab({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setSelectedFilter(pill.id)}
-                className="min-h-[40px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors"
+                className="min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
                   borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
@@ -729,14 +775,20 @@ export function TrackerTab({
                 color: 'var(--text-primary)',
               }}
             >
-            <div className="flex items-center justify-between gap-3">
+            <div
+              className="sticky top-0 z-10 -mx-5 -mt-5 mb-2 flex items-center justify-between gap-3 border-b px-5 py-3.5 sm:-mx-6 sm:-mt-6 sm:px-6"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+              }}
+            >
               <h2 id="custom-food-title" className="text-lg font-bold">
                 เพิ่มอาหารเอง
               </h2>
               <button
                 type="button"
                 onClick={() => setCustomModalOpen(false)}
-                className="touch-target inline-flex items-center justify-center rounded-full"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full"
                 style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
                 aria-label="ปิดหน้าต่างเพิ่มอาหารเอง"
               >
@@ -803,7 +855,7 @@ export function TrackerTab({
               </label>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block space-y-1 text-sm font-medium">
                 <span>หน่วยบริโภค</span>
                 <input
@@ -811,7 +863,7 @@ export function TrackerTab({
                   value={customServing}
                   onChange={(event) => setCustomServing(event.target.value)}
                   placeholder="1 แก้ว"
-                  className="w-full rounded-xl border px-3 py-2.5 outline-none"
+                  className="min-h-[44px] w-full rounded-xl border px-3 py-2.5 outline-none"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border-strong)',
@@ -825,7 +877,7 @@ export function TrackerTab({
                 <select
                   value={customCategory}
                   onChange={(event) => setCustomCategory(event.target.value as FoodCategory)}
-                  className="w-full rounded-xl border px-3 py-2.5 outline-none"
+                  className="min-h-[44px] w-full rounded-xl border px-3 py-2.5 outline-none"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border-strong)',

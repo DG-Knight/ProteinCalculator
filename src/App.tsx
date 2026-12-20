@@ -67,6 +67,7 @@ function AppShell() {
           <TrackerTab
             selectedDate={store.selectedDate}
             onSelectDate={store.setSelectedDate}
+            onShiftDate={store.shiftSelectedDate}
             currentLog={store.currentLog}
             yesterdayLogCount={yesterdayLogCount}
             dailyTotals={store.dailyTotals}

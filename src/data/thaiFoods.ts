@@ -817,7 +817,7 @@ export const MEAL_TEMPLATES: MealTemplate[] = [
   {
     id: 'template-lose',
     title: 'สายลดไขมัน (อิ่มนาน แคลอรีเบา)',
-    subtitle: 'โปรตีนสูงกว่า 105 ก. แต่แคลอรีคุมง่าย เหมาะกับช่วงลดไขมันไม่เสียกล้าม',
+    subtitle: 'โปรตีนรวม ~102 ก. แต่แคลอรีคุมง่าย เหมาะกับช่วงลดไขมันไม่เสียกล้าม',
     goalTag: 'lose',
     items: [
       { foodId: 'dairy-greek-yogurt-150', servings: 1 },

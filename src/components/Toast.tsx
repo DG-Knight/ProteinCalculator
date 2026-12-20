@@ -44,7 +44,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
                 toast.onUndo?.();
                 onDismiss();
               }}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-xl px-3 text-sm font-semibold transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-3 text-sm font-semibold transition-colors"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 color: 'var(--accent-text)',
@@ -57,7 +57,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
           <button
             type="button"
             onClick={onDismiss}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-opacity hover:opacity-75"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl transition-opacity hover:opacity-75"
             style={{ color: 'var(--text-muted)' }}
             aria-label="ปิดการแจ้งเตือน"
           >

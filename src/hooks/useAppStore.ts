@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MEAL_TEMPLATES, THAI_FOODS } from '../data/thaiFoods';
-import { toLocalDateKey } from '../domain/dateUtils';
+import { shiftDateKey, toLocalDateKey } from '../domain/dateUtils';
 import {
   buildHistorySeries,
   calculateDailyTotals,
@@ -211,10 +211,20 @@ export function useAppStore() {
     if (typeof window !== 'undefined') {
       const targetHash = `#${tab}`;
       if (window.location.hash !== targetHash) {
-        window.history.replaceState(null, '', targetHash);
+        window.history.pushState(null, '', targetHash);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+  }, []);
+
+  // เลื่อนวันที่แบบ functional updater เพื่อไม่ตกหล่นเมื่อแตะปุ่ม < / > รัวๆ บนมือถือ
+  const shiftSelectedDate = useCallback((deltaDays: number) => {
+    setSelectedDate((prev) => {
+      const today = toLocalDateKey();
+      const next = shiftDateKey(prev, deltaDays);
+      if (deltaDays > 0 && next > today) return today;
+      return next;
+    });
   }, []);
 
   // คำนวณผลลัพธ์หลักจากโปรไฟล์ผู้ใช้
@@ -231,13 +241,16 @@ export function useAppStore() {
     [state.customFoods],
   );
 
-  // ข้อมูลบันทึกของวันที่เลือก
+  // ข้อมูลบันทึกของวันที่เลือก (หากเป็นวันนี้ให้ซิงค์กับเป้าหมายปัจจุบันเสมอ ส่วนวันย้อนหลังคง snapshot เดิม)
+  const todayKeyNow = toLocalDateKey();
   const currentLog = state.logsByDate[selectedDate];
   const dailyTotals = useMemo(() => calculateDailyTotals(currentLog), [currentLog]);
   const activeTargetG =
-    currentLog && currentLog.targetProteinG > 0
-      ? currentLog.targetProteinG
-      : proteinResult.targetRounded;
+    selectedDate === todayKeyNow
+      ? proteinResult.targetRounded
+      : currentLog && currentLog.targetProteinG > 0
+        ? currentLog.targetProteinG
+        : proteinResult.targetRounded;
   const currentWaterMl = state.waterByDate[selectedDate] ?? 0;
 
   // กราฟ 7 วันและสถิติความสม่ำเสมอ
@@ -250,21 +263,51 @@ export function useAppStore() {
     [state.logsByDate, proteinResult.targetRounded],
   );
 
-  // ปรับค่าโปรไฟล์
+  // ปรับค่าโปรไฟล์พร้อมซิงค์เป้าหมายของวันนี้ในบันทึกประจำวัน (ไม่แตะวันในอดีต)
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
-    setState((prev) => ({
-      ...prev,
-      updatedAt: new Date().toISOString(),
-      profile: clampProfile({ ...prev.profile, ...patch }),
-    }));
+    setState((prev) => {
+      const nextProfile = clampProfile({ ...prev.profile, ...patch });
+      const todayKey = toLocalDateKey();
+      const todayLog = prev.logsByDate[todayKey];
+      const nextLogs = todayLog
+        ? {
+            ...prev.logsByDate,
+            [todayKey]: {
+              ...todayLog,
+              targetProteinG: calculateProtein(nextProfile).targetRounded,
+            },
+          }
+        : prev.logsByDate;
+      return {
+        ...prev,
+        updatedAt: new Date().toISOString(),
+        profile: nextProfile,
+        logsByDate: nextLogs,
+      };
+    });
   }, []);
 
   const resetProfile = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      updatedAt: new Date().toISOString(),
-      profile: { ...DEFAULT_PROFILE, theme: prev.profile.theme },
-    }));
+    setState((prev) => {
+      const nextProfile = { ...DEFAULT_PROFILE, theme: prev.profile.theme };
+      const todayKey = toLocalDateKey();
+      const todayLog = prev.logsByDate[todayKey];
+      const nextLogs = todayLog
+        ? {
+            ...prev.logsByDate,
+            [todayKey]: {
+              ...todayLog,
+              targetProteinG: calculateProtein(nextProfile).targetRounded,
+            },
+          }
+        : prev.logsByDate;
+      return {
+        ...prev,
+        updatedAt: new Date().toISOString(),
+        profile: nextProfile,
+        logsByDate: nextLogs,
+      };
+    });
     showToast({ message: 'รีเซ็ตข้อมูลร่างกายกลับเป็นค่าเริ่มต้นแล้ว', tone: 'default' });
   }, [showToast]);
 
@@ -706,10 +749,10 @@ export function useAppStore() {
       }
 
       const incoming = parsed.envelope.data;
-      const logDays = Object.keys(incoming.logsByDate).length;
+      const logDays = Object.values(incoming.logsByDate).filter((log) => log.entries.length > 0).length;
       const customCount = incoming.customFoods.length;
 
-      setState((prev) => mergeBackupState(prev, incoming));
+      setState((prev) => mergeBackupState(prev, incoming, { preferIncomingProfile: true }));
       const msg = `กู้คืนข้อมูลสำเร็จ (ผสานบันทึก ${logDays} วัน และอาหารเอง ${customCount} รายการ)`;
       showToast({ message: msg, tone: 'success' }, 6000);
       return { ok: true, message: msg };
@@ -732,6 +775,7 @@ export function useAppStore() {
     setActiveTab,
     selectedDate,
     setSelectedDate,
+    shiftSelectedDate,
     isOnline,
     toast,
     dismissToast,

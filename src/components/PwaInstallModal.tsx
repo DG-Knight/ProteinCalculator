@@ -61,7 +61,7 @@ export function PwaInstallModal({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src="./icons/icon-192.png"
+              src="./icons/favicon.svg"
               alt="โปรตีนพอดี"
               width={48}
               height={48}
@@ -165,7 +165,7 @@ export function PwaInstallModal({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target rounded-xl border px-5 py-2 text-sm font-medium transition-colors"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border px-5 py-2 text-sm font-medium transition-colors"
             style={{
               backgroundColor: 'var(--bg-subtle)',
               borderColor: 'var(--border-subtle)',

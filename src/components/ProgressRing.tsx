@@ -46,9 +46,10 @@ export function ProgressRing({
       className={`relative mx-auto flex items-center justify-center ${pulse ? 'animate-ring-pulse' : ''}`}
       style={{ width: size, height: size }}
       role="progressbar"
-      aria-valuenow={Math.round(consumedG)}
+      aria-valuenow={Math.min(Math.round(safeTarget), Math.max(0, Math.round(consumedG)))}
       aria-valuemin={0}
       aria-valuemax={Math.round(safeTarget)}
+      aria-valuetext={`${Math.round(consumedG)} จากเป้าหมาย ${Math.round(safeTarget)} กรัม (${percent}%)`}
       aria-label={`โปรตีนที่บันทึกวันนี้ ${Math.round(consumedG)} จากเป้าหมาย ${Math.round(safeTarget)} กรัม (${percent}%)`}
     >
       <svg

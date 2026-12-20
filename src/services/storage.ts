@@ -593,11 +593,30 @@ export function parseAndValidateBackup(
   };
 }
 
+/** ตรวจสอบว่าสถานะปัจจุบันยังเป็นค่าว่าง (เช่น เพิ่งรีเซ็ตหรือเปิดบนเครื่องใหม่) */
+function isEmptyUserState(state: AppStateV2): boolean {
+  const hasEntries = Object.values(state.logsByDate).some((log) => log.entries.length > 0);
+  const hasWater = Object.values(state.waterByDate).some((ml) => ml > 0);
+  return (
+    !hasEntries &&
+    !hasWater &&
+    state.customFoods.length === 0 &&
+    state.favoriteFoodIds.length === 0
+  );
+}
+
 /** ผสานข้อมูลสำรองเข้ากับข้อมูลปัจจุบันโดยไม่ทำให้รายการที่มีอยู่หาย */
-export function mergeBackupState(current: AppStateV2, incoming: AppStateV2): AppStateV2 {
+export function mergeBackupState(
+  current: AppStateV2,
+  incoming: AppStateV2,
+  options?: { preferIncomingProfile?: boolean },
+): AppStateV2 {
   const currentTime = Date.parse(current.updatedAt) || 0;
   const incomingTime = Date.parse(incoming.updatedAt) || 0;
-  const preferIncoming = incomingTime >= currentTime;
+  const preferIncoming =
+    Boolean(options?.preferIncomingProfile) ||
+    incomingTime >= currentTime ||
+    isEmptyUserState(current);
 
   const profile = preferIncoming
     ? clampProfile(incoming.profile)

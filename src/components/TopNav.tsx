@@ -55,7 +55,7 @@ export function TopNav({
           className="flex min-h-[44px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl pr-1 text-left transition-opacity hover:opacity-90"
         >
           <img
-            src="./icons/icon-192.png"
+            src="./icons/favicon.svg"
             alt="ไอคอนโปรตีนพอดี"
             width={36}
             height={36}
@@ -88,7 +88,7 @@ export function TopNav({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectTab(id)}
-                className="relative flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all lg:gap-2 lg:px-4"
+                className="relative flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all lg:gap-2 lg:px-4"
                 style={{
                   backgroundColor: isActive ? 'var(--bg-surface)' : 'transparent',
                   color: isActive ? 'var(--accent-text)' : 'var(--text-secondary)',
@@ -113,14 +113,14 @@ export function TopNav({
         <div className="flex items-center gap-2">
           {!isOnline && (
             <span
-              className="hidden items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
               style={{
                 backgroundColor: 'var(--amber-soft)',
                 color: 'var(--amber)',
               }}
               role="status"
             >
-              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ออฟไลน์
             </span>
           )}

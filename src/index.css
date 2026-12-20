@@ -45,7 +45,7 @@
   /* สีสถานะ (Positive Reinforcement — ไม่ใช้สีแดงตำหนิเมื่อทานไม่ครบเป้า) */
   --success: #16794b;
   --success-soft: #e4f4ec;
-  --amber: #a86406;
+  --amber: #854d0e;
   --amber-soft: #fdf2dc;
   --danger: #b42318;
   --danger-soft: #feeceb;
@@ -150,6 +150,11 @@ html.dark[data-sex="female"] {
     font-size: max(16px, 1rem);
   }
 
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+  }
+
   button,
   a,
   [role="button"] {
@@ -225,7 +230,7 @@ html.dark[data-sex="female"] {
 }
 
 .toast-position {
-  bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 16px);
 }
 
 @media (min-width: 768px) {
