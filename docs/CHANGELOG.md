@@ -12,6 +12,7 @@
 - **ชุดทดสอบอัตโนมัติ (Automated Tests):** 42 tests ครอบคลุม Domain Engine (Parity 100% กับ v1.0.0), Date Utils (UTC+7 safe), Thai Foods, Storage/Migration/Backup Security และ Integration/Component Tests
 
 ### ปรับปรุงและแก้ไข (Changed & Fixed)
+- ปรับรองรับหน้าจอแท็บเล็ตเต็มรูปแบบ (iPad / Android Tablet ทั้งแนวตั้ง `768×1024`, `820×1180` และแนวนอน `1024×768`): เปลี่ยน `manifest.orientation` เป็น `'any'` ให้หมุนจอได้อิสระ, ปรับ `TopNav` ไม่ให้แบรนด์และปุ่มตัดบรรทัดที่ 768px, ปรับ `CalculatorTab` / `TrackerTab` / `MealsTab` ให้แสดงเลย์เอาต์ 2 คอลัมน์สมดุลตั้งแต่ `md:` (768px) พร้อมไม่ตัดชื่ออาหารใน Smart Nudge และปุ่ม CTA
 - ลบการพึ่งพา Tailwind CDN และลบไฟล์ต้นแบบ v1 ซ้ำซ้อน (`manifest.json`, `sw.js`, `icons/`, `README.txt` → `README.md`)
 - รักษา backward compatibility โดยโอนข้อมูลเก่าจาก `localStorage` คีย์ `smart_protein_calc_v1` มาเป็น schema v2 โดยไม่ลบคีย์เดิม
 - ปรับ `workbox.globPatterns` ไม่ให้ precache ไอคอน/manifest ซ้ำซ้อน ลดขนาด precache ลงเหลือ 27 ไฟล์ (575.51 KiB)

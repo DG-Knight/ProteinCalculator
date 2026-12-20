@@ -25,7 +25,7 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait-primary',
+        orientation: 'any',
         theme_color: '#0F6B5D',
         background_color: '#F7F5F0',
         categories: ['health', 'fitness', 'lifestyle'],

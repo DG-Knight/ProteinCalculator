@@ -253,9 +253,9 @@ export function CalculatorTab({
           : 'var(--coral)';
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 animate-tab-enter">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-12 lg:gap-6 animate-tab-enter">
       {/* คอลัมน์ซ้าย: ฟอร์มข้อมูลร่างกาย กิจกรรม และเป้าหมาย */}
-      <div className="space-y-5 lg:col-span-7">
+      <div className="space-y-5 md:col-span-7">
         {/* การ์ด 1: ข้อมูลร่างกาย */}
         <section className="botanical-card rounded-3xl p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -696,8 +696,8 @@ export function CalculatorTab({
       </div>
 
       {/* คอลัมน์ขวา: Sticky Hero Result Card + การ์ดเสริม */}
-      <div className="space-y-5 lg:col-span-5">
-        <div className="space-y-5 lg:sticky lg:top-20">
+      <div className="space-y-5 md:col-span-5">
+        <div className="space-y-5 md:sticky md:top-20">
           {/* Hero Result Card */}
           <section className="botanical-hero rounded-3xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
@@ -774,22 +774,22 @@ export function CalculatorTab({
             </div>
 
             {/* CTA buttons */}
-            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row md:flex-col xl:flex-row">
               <button
                 type="button"
                 onClick={onGoToTracker}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-2xl bg-white px-4 text-sm font-bold transition-transform active:scale-98"
+                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-white px-4 text-sm font-bold transition-transform active:scale-98"
                 style={{ color: 'var(--accent-grad-to)' }}
               >
                 เริ่มบันทึกวันนี้
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopySummary()}
-                className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-white/35 bg-white/12 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-white/35 bg-white/12 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"
               >
-                <Copy className="h-4 w-4" aria-hidden="true" />
+                <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
                 คัดลอกสรุป
               </button>
             </div>

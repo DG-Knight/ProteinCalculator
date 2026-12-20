@@ -52,7 +52,7 @@ export function TopNav({
         <button
           type="button"
           onClick={() => onSelectTab('calculator')}
-          className="flex min-h-[44px] items-center gap-2.5 rounded-xl pr-2 text-left transition-opacity hover:opacity-90"
+          className="flex min-h-[44px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl pr-1 text-left transition-opacity hover:opacity-90"
         >
           <img
             src="./icons/icon-192.png"
@@ -65,7 +65,7 @@ export function TopNav({
             <div className="text-base font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
               โปรตีนพอดี
             </div>
-            <div className="hidden text-xs sm:block" style={{ color: 'var(--text-muted)' }}>
+            <div className="hidden text-xs lg:block" style={{ color: 'var(--text-muted)' }}>
               Smart Hybrid Protein
             </div>
           </div>
@@ -88,7 +88,7 @@ export function TopNav({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectTab(id)}
-                className="relative flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-medium transition-all"
+                className="relative flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-all lg:gap-2 lg:px-4"
                 style={{
                   backgroundColor: isActive ? 'var(--bg-surface)' : 'transparent',
                   color: isActive ? 'var(--accent-text)' : 'var(--text-secondary)',
@@ -129,7 +129,7 @@ export function TopNav({
             <button
               type="button"
               onClick={onOpenInstall}
-              className="touch-target inline-flex items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors"
+              className="touch-target inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border-subtle)',
@@ -138,7 +138,7 @@ export function TopNav({
               aria-label="ติดตั้งแอปลงเครื่อง"
             >
               <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">ติดตั้งแอป</span>
+              <span className="hidden sm:inline md:hidden lg:inline">ติดตั้งแอป</span>
             </button>
           )}
 

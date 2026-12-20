@@ -243,8 +243,8 @@ export function TrackerTab({
       </div>
 
       {/* แถวบน: Hero Ring + Smart Nudge + น้ำดื่มวันนี้ */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="botanical-card flex flex-col items-center justify-center rounded-3xl p-6 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+        <section className="botanical-card flex flex-col items-center justify-center rounded-3xl p-6 md:col-span-5">
           <ProgressRing consumedG={dailyTotals.totalProteinG} targetG={activeTargetG} />
           <div className="mt-4 flex w-full items-center justify-around border-t pt-3 text-center text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
@@ -264,7 +264,7 @@ export function TrackerTab({
           </div>
         </section>
 
-        <div className="flex flex-col gap-4 lg:col-span-7">
+        <div className="flex flex-col gap-4 md:col-span-7">
           {/* Smart Nudge Card */}
           <section
             className="botanical-card rounded-3xl p-5"
@@ -297,7 +297,7 @@ export function TrackerTab({
             </div>
 
             {smartNudge.suggestions.length > 0 && (
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 md:grid-cols-1 xl:grid-cols-3">
                 {smartNudge.suggestions.map(({ food, suggestedServings, coveredGrams }) => (
                   <button
                     key={food.id}
