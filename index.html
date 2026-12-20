@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คำนวณโปรตีนต่อวัน | Smart Hybrid Protein Calculator</title>
+  <meta name="description" content="โปรแกรมคำนวณปริมาณโปรตีนที่ควรได้รับต่อวัน สูตรไฮบริดอัจฉริยะ แยกชาย-หญิง รองรับมือถือ แท็บเล็ต และเดสก์ท็อป" />
+  <meta name="theme-color" content="#0284c7" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="คำนวณโปรตีน" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', '"Noto Sans Thai"', '"Sarabun"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --accent-text: #0369a1;
+      --accent-ring: rgba(2, 132, 199, 0.25);
+      --accent-grad-from: #0284c7;
+      --accent-grad-to: #0d9488;
+    }
+    html.dark {
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-text: #7dd3fc;
+      --accent-ring: rgba(56, 189, 248, 0.3);
+      --accent-grad-from: #0284c7;
+      --accent-grad-to: #0f766e;
+    }
+    html[data-sex="female"] {
+      --accent: #e11d48;
+      --accent-soft: #ffe4e6;
+      --accent-text: #be123c;
+      --accent-ring: rgba(225, 29, 72, 0.22);
+      --accent-grad-from: #e11d48;
+      --accent-grad-to: #9333ea;
+    }
+    html.dark[data-sex="female"] {
+      --accent: #fb7185;
+      --accent-soft: rgba(251, 113, 133, 0.16);
+      --accent-text: #fda4af;
+      --accent-ring: rgba(251, 113, 133, 0.3);
+      --accent-grad-from: #be123c;
+      --accent-grad-to: #7e22ce;
+    }
+
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+    .accent-text { color: var(--accent-text); }
+    .accent-border { border-color: var(--accent); }
+    .accent-gradient {
+      background: linear-gradient(135deg, var(--accent-grad-from), var(--accent-grad-to));
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+    html.dark input[type="range"] {
+      background: #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      transition: transform 0.15s ease;
+    }
+    html.dark input[type="range"]::-webkit-slider-thumb {
+      border-color: #0f172a;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      transition: transform 0.15s ease;
+    }
+    html.dark input[type="range"]::-moz-range-thumb {
+      border-color: #0f172a;
+    }
+
+    .choice-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-ring);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="appHeaderIcon" src="./icons/icon-192.png" alt="ไอคอนเครื่องคำนวณโปรตีน" class="w-10 h-10 rounded-xl shadow-sm object-cover shrink-0 border border-slate-200/70 dark:border-slate-700" />
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">คำนวณโปรตีนต่อวัน</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">สูตรไฮบริดอัจฉริยะ แยกชาย–หญิง ปรับค่าตาม BMI และมวลกล้ามเนื้อ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="installPwaBtn" type="button" title="ติดตั้งเป็นแอปบนมือถือ (PWA)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white accent-bg hover:opacity-95 shadow-sm transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>ติดตั้งแอป</span>
+        </button>
+        <button id="resetBtn" type="button" title="รีเซ็ตค่าเริ่มต้น" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">รีเซ็ต</span>
+        </button>
+
+        <button id="themeToggle" type="button" aria-label="สลับโหมดสว่างและมืด" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+          <svg id="iconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span id="themeLabel" class="hidden sm:inline">โหมดมืด</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-7 items-start">
+
+      <!-- Left Column: Input Form -->
+      <section class="md:col-span-7 space-y-5" aria-label="ข้อมูลสำหรับคำนวณ">
+
+        <!-- Card 1: Sex & Body Metrics -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">1. ข้อมูลร่างกาย</h2>
+
+          <!-- Sex Toggle -->
+          <div class="grid grid-cols-2 gap-3 mb-6">
+            <button type="button" data-sex-btn="male" aria-pressed="true" class="choice-btn flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 font-semibold text-base transition-all cursor-pointer">
+              <svg class="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="14" r="5" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-5.4 5.4M15 5h4v4" />
+              </svg>
+              <span>ผู้ชาย</span>
+            </button>
+            <button type="button" data-sex-btn="female" aria-pressed="false" class="choice-btn flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 font-semibold text-base transition-all cursor-pointer">
+              <svg class="w-5 h-5 text-rose-500 dark:text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="9" r="5" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7M9 18h6" />
+              </svg>
+              <span>ผู้หญิง</span>
+            </button>
+          </div>
+
+          <!-- Sliders & Numeric Inputs -->
+          <div class="space-y-5">
+            <!-- Weight -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="weightInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">น้ำหนักตัว</label>
+                <div class="flex items-center gap-1.5">
+                  <input id="weightInput" type="number" min="25" max="250" step="0.5" value="68" class="w-20 px-2.5 py-1.5 text-right font-bold tabular-nums rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+                  <span class="text-sm text-slate-500 dark:text-slate-400 w-7">กก.</span>
+                </div>
+              </div>
+              <input id="weightRange" type="range" min="30" max="160" step="0.5" value="68" aria-label="ปรับน้ำหนักตัว" class="w-full" />
+            </div>
+
+            <!-- Height -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="heightInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">ส่วนสูง</label>
+                <div class="flex items-center gap-1.5">
+                  <input id="heightInput" type="number" min="120" max="230" step="1" value="172" class="w-20 px-2.5 py-1.5 text-right font-bold tabular-nums rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+                  <span class="text-sm text-slate-500 dark:text-slate-400 w-7">ซม.</span>
+                </div>
+              </div>
+              <input id="heightRange" type="range" min="130" max="210" step="1" value="172" aria-label="ปรับส่วนสูง" class="w-full" />
+            </div>
+
+            <!-- Age -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="ageInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  อายุ
+                  <span id="seniorHint" class="hidden ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">60+ ปรับเพิ่มอัตโนมัติ</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input id="ageInput" type="number" min="13" max="100" step="1" value="30" class="w-20 px-2.5 py-1.5 text-right font-bold tabular-nums rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+                  <span class="text-sm text-slate-500 dark:text-slate-400 w-7">ปี</span>
+                </div>
+              </div>
+              <input id="ageRange" type="range" min="15" max="85" step="1" value="30" aria-label="ปรับอายุ" class="w-full" />
+            </div>
+
+            <!-- Optional Body Fat % -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <label for="bodyFatInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">เปอร์เซ็นต์ไขมันในร่างกาย <span class="text-xs font-normal text-slate-400">(ไม่บังคับ)</span></label>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">หากกรอก ระบบจะคำนวณจากมวลไร้ไขมัน (LBM) แม่นยำสูงสุด</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <input id="bodyFatInput" type="number" min="3" max="60" step="0.5" placeholder="เช่น 20" class="w-24 px-2.5 py-1.5 text-right font-semibold tabular-nums rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+                  <span class="text-sm text-slate-500 dark:text-slate-400">%</span>
+                  <button id="clearBfBtn" type="button" class="hidden text-xs px-2 py-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 cursor-pointer">ล้าง</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Female-specific Physiological State -->
+            <div id="femaleStateBox" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800">
+              <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2.5">ภาวะเฉพาะสำหรับเพศหญิง <span class="text-xs font-normal text-slate-400">(ตัวเลือกเสริม)</span></p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-female-state="none" aria-pressed="true" class="choice-btn py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-center transition-all cursor-pointer">ปกติ</button>
+                <button type="button" data-female-state="pregnant" aria-pressed="false" class="choice-btn py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-center transition-all cursor-pointer">ตั้งครรภ์<span class="block text-[11px] text-slate-500 dark:text-slate-400">+15 ก./วัน</span></button>
+                <button type="button" data-female-state="breastfeeding" aria-pressed="false" class="choice-btn py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-center transition-all cursor-pointer">ให้นมบุตร<span class="block text-[11px] text-slate-500 dark:text-slate-400">+25 ก./วัน</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Activity Level -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3.5">2. ระดับการออกกำลังกาย</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="activityGrid">
+            <button type="button" data-activity="sedentary" aria-pressed="false" class="choice-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">นั่งทำงานเป็นหลัก</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ไม่ออกกำลังกาย หรือเดินน้อย</div>
+            </button>
+            <button type="button" data-activity="light" aria-pressed="false" class="choice-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">ออกกำลังกายเบา</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">1–3 วัน/สัปดาห์ (เดินเร็ว, โยคะ)</div>
+            </button>
+            <button type="button" data-activity="moderate" aria-pressed="true" class="choice-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">ออกกำลังกายปานกลาง</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">3–5 วัน/สัปดาห์ (เวท, วิ่ง, คาร์ดิโอ)</div>
+            </button>
+            <button type="button" data-activity="active" aria-pressed="false" class="choice-btn text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">ออกกำลังกายหนัก</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">6–7 วัน/สัปดาห์ (เวทหนักเข้มข้น)</div>
+            </button>
+            <button type="button" data-activity="athlete" aria-pressed="false" class="choice-btn sm:col-span-2 text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">นักกีฬา / ฝึกซ้อมหนักมาก</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">ซ้อมวันละ 2 รอบ หรือใช้แรงกายสูงตลอดวัน</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Goal -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3.5">3. เป้าหมายหลักของคุณ</h2>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" data-goal="lose" aria-pressed="false" class="choice-btn py-3.5 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">ลดไขมัน</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">รักษามวลกล้ามเนื้อ</div>
+            </button>
+            <button type="button" data-goal="maintain" aria-pressed="true" class="choice-btn py-3.5 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">รักษาน้ำหนัก</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">สุขภาพสมดุล</div>
+            </button>
+            <button type="button" data-goal="gain" aria-pressed="false" class="choice-btn py-3.5 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-center transition-all cursor-pointer">
+              <div class="font-semibold text-sm text-slate-900 dark:text-white">สร้างกล้ามเนื้อ</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">เพิ่มขนาดและความแข็งแรง</div>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Result Dashboard -->
+      <aside class="md:col-span-5 md:sticky md:top-24 space-y-4" aria-label="ผลลัพธ์การคำนวณโปรตีน">
+
+        <!-- Hero Result Card -->
+        <div class="rounded-2xl overflow-hidden shadow-lg border border-slate-200/70 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <!-- Gradient Top Banner -->
+          <div class="accent-gradient p-6 text-white">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-white/85">เป้าหมายโปรตีนแนะนำต่อวัน</span>
+              <span id="sexBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm">ผู้ชาย</span>
+            </div>
+
+            <div class="flex items-baseline gap-2 my-2">
+              <span id="targetGrams" class="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums">99</span>
+              <span class="text-lg font-semibold text-white/90">กรัม / วัน</span>
+            </div>
+
+            <!-- Optimal Range Bar -->
+            <div class="mt-4 pt-3.5 border-t border-white/20">
+              <div class="flex items-center justify-between text-xs text-white/90 mb-1.5">
+                <span>ช่วงค่าที่เหมาะสม</span>
+                <span id="rangeText" class="font-bold tabular-nums">88 – 109 กรัม/วัน</span>
+              </div>
+              <div class="h-2 rounded-full bg-white/25 overflow-hidden relative">
+                <div class="absolute inset-y-0 left-[20%] right-[20%] bg-white/90 rounded-full"></div>
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white shadow"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-white/75 mt-1 tabular-nums">
+                <span id="minLabel">ต่ำสุด 88 ก.</span>
+                <span id="maxLabel">สูงสุด 109 ก.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed Numeric Breakdown -->
+          <div class="p-5 sm:p-6 space-y-5">
+
+            <!-- Per-Meal Breakdown -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">เฉลี่ยต่อมื้ออาหาร</span>
+                <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5" role="group" aria-label="เลือกจำนวนมื้อ">
+                  <button type="button" data-meals="2" aria-pressed="false" class="meal-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer">2 มื้อ</button>
+                  <button type="button" data-meals="3" aria-pressed="true" class="meal-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer">3 มื้อ</button>
+                  <button type="button" data-meals="4" aria-pressed="false" class="meal-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer">4 มื้อ</button>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 p-4 flex items-center justify-between">
+                <div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ปริมาณต่อมื้อ (<span id="mealCountLabel">3</span> มื้อ/วัน)</div>
+                  <div class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                    <span id="perMealGrams">33</span> <span class="text-sm font-medium text-slate-500 dark:text-slate-400">กรัม / มื้อ</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ช่วงต่อมื้อ</div>
+                  <div id="perMealRange" class="text-sm font-semibold text-slate-700 dark:text-slate-300 tabular-nums mt-0.5">29 – 36 ก.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Formula & Metrics Basis -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span>รายละเอียดสูตรที่ใช้คำนวณ</span>
+                <span id="methodBadge" class="normal-case tracking-normal px-2.5 py-0.5 rounded-full accent-soft-bg accent-text font-semibold">น้ำหนักตัวจริง</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-100 dark:border-slate-800">
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ดัชนีมวลกาย (BMI)</div>
+                  <div class="flex items-baseline gap-1.5 mt-0.5">
+                    <span id="bmiValue" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">23.0</span>
+                    <span id="bmiStatus" class="text-xs font-medium text-emerald-600 dark:text-emerald-400">สมส่วน</span>
+                  </div>
+                </div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-100 dark:border-slate-800">
+                  <div class="text-xs text-slate-500 dark:text-slate-400">น้ำหนักอ้างอิงในสูตร</div>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="refWeightValue" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">68.0</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">กก.</span>
+                  </div>
+                </div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-100 dark:border-slate-800">
+                  <div class="text-xs text-slate-500 dark:text-slate-400">ตัวคูณโปรตีน</div>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="multiplierValue" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">1.45</span>
+                    <span id="multiplierUnit" class="text-xs text-slate-500 dark:text-slate-400">ก./กก.</span>
+                  </div>
+                </div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-100 dark:border-slate-800">
+                  <div class="text-xs text-slate-500 dark:text-slate-400">คิดเป็นพลังงานจากโปรตีน</div>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="proteinCalories" class="text-lg font-bold tabular-nums text-slate-900 dark:text-white">396</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">kcal</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Formula Explanation Note -->
+              <div id="formulaNote" class="text-xs leading-relaxed text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-200/60 dark:border-slate-700/50">
+                คำนวณจากน้ำหนักตัวจริง 68.0 กก. × 1.45 ก./กก.
+              </div>
+
+              <!-- Active Special Adjustment Badges -->
+              <div id="adjustmentsList" class="hidden flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Copy Action -->
+            <button id="copyBtn" type="button" class="w-full py-3 px-4 rounded-xl accent-bg hover:opacity-95 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span>คัดลอกสรุปตัวเลข</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 px-1">
+          * ค่าที่คำนวณเป็นเกณฑ์อ้างอิงทางโภชนาการสำหรับบุคคลทั่วไป หากมีโรคประจำตัวโดยเฉพาะโรคไตเรื้อรัง ควรปรึกษาแพทย์หรือนักกำหนดอาหารเพื่อปรับปริมาณที่เหมาะสม
+        </p>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- PWA Install Modal -->
+  <div id="pwaModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="p-5 sm:p-6">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <img src="./icons/icon-192.png" alt="ไอคอนแอปคำนวณโปรตีน" class="w-14 h-14 rounded-2xl shadow-md object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+            <div>
+              <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full accent-soft-bg accent-text mb-1">PWA Ready</span>
+              <h3 id="pwaModalTitle" class="text-base font-bold text-slate-900 dark:text-white">ติดตั้งแอปลงหน้าจอมือถือ</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">เปิดใช้งานเต็มจอแบบแอปและทำงานออฟไลน์ได้</p>
+            </div>
+          </div>
+          <button id="closePwaModal" type="button" aria-label="ปิดหน้าต่าง" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="nativeInstallBtn" type="button" class="hidden w-full mb-4 py-3 px-4 rounded-xl accent-bg hover:opacity-95 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>ติดตั้งลงอุปกรณ์นี้ทันที</span>
+        </button>
+
+        <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="font-semibold text-slate-900 dark:text-white mb-1">📱 Android (Chrome)</div>
+            <p class="text-xs leading-relaxed">แตะปุ่มเมนู <strong>⋮</strong> มุมขวาบน แล้วเลือก <strong>"ติดตั้งแอป"</strong> หรือ <strong>"เพิ่มลงในหน้าจอหลัก"</strong></p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="font-semibold text-slate-900 dark:text-white mb-1">🍎 iPhone / iPad (Safari)</div>
+            <p class="text-xs leading-relaxed">แตะปุ่ม <strong>แชร์ (Share)</strong> ด้านล่าง แล้วเลื่อนลงเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></p>
+          </div>
+        </div>
+
+        <p id="pwaStatusText" class="mt-3.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          สถานะ: พร้อมรองรับการติดตั้งเมื่อเปิดผ่านเว็บ HTTPS (ใช้ไฟล์แพ็กเกจ PWA .zip เพื่ออัปโหลดขึ้น GitHub Pages / Netlify / Vercel ได้ทันที)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    คัดลอกสรุปตัวเลขแล้ว
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'smart_protein_calc_v1';
+
+      const DEFAULTS = {
+        sex: 'male',
+        weight: 68,
+        height: 172,
+        age: 30,
+        bodyFat: '',
+        activity: 'moderate',
+        goal: 'maintain',
+        femaleState: 'none',
+        meals: 3,
+        theme: 'light',
+      };
+
+      let state = { ...DEFAULTS };
+
+      // Load saved state safely
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...DEFAULTS, ...parsed };
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+
+      // DOM elements
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+      const resetBtn = document.getElementById('resetBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const toastEl = document.getElementById('toast');
+
+      const sexBtns = document.querySelectorAll('[data-sex-btn]');
+      const activityBtns = document.querySelectorAll('[data-activity]');
+      const goalBtns = document.querySelectorAll('[data-goal]');
+      const femaleStateBtns = document.querySelectorAll('[data-female-state]');
+      const mealBtns = document.querySelectorAll('[data-meals]');
+
+      const weightInput = document.getElementById('weightInput');
+      const weightRange = document.getElementById('weightRange');
+      const heightInput = document.getElementById('heightInput');
+      const heightRange = document.getElementById('heightRange');
+      const ageInput = document.getElementById('ageInput');
+      const ageRange = document.getElementById('ageRange');
+      const bodyFatInput = document.getElementById('bodyFatInput');
+      const clearBfBtn = document.getElementById('clearBfBtn');
+      const femaleStateBox = document.getElementById('femaleStateBox');
+      const seniorHint = document.getElementById('seniorHint');
+
+      // Output elements
+      const sexBadge = document.getElementById('sexBadge');
+      const targetGramsEl = document.getElementById('targetGrams');
+      const rangeTextEl = document.getElementById('rangeText');
+      const minLabelEl = document.getElementById('minLabel');
+      const maxLabelEl = document.getElementById('maxLabel');
+      const mealCountLabelEl = document.getElementById('mealCountLabel');
+      const perMealGramsEl = document.getElementById('perMealGrams');
+      const perMealRangeEl = document.getElementById('perMealRange');
+      const methodBadgeEl = document.getElementById('methodBadge');
+      const bmiValueEl = document.getElementById('bmiValue');
+      const bmiStatusEl = document.getElementById('bmiStatus');
+      const refWeightValueEl = document.getElementById('refWeightValue');
+      const multiplierValueEl = document.getElementById('multiplierValue');
+      const multiplierUnitEl = document.getElementById('multiplierUnit');
+      const proteinCaloriesEl = document.getElementById('proteinCalories');
+      const formulaNoteEl = document.getElementById('formulaNote');
+      const adjustmentsListEl = document.getElementById('adjustmentsList');
+
+      let toastTimer = null;
+      let lastResult = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function applyTheme() {
+        if (state.theme === 'dark') {
+          htmlEl.classList.add('dark');
+          htmlEl.classList.remove('light');
+          themeLabel.textContent = 'โหมดสว่าง';
+        } else {
+          htmlEl.classList.remove('dark');
+          htmlEl.classList.add('light');
+          themeLabel.textContent = 'โหมดมืด';
+        }
+        htmlEl.setAttribute('data-sex', state.sex);
+        const themeMeta = document.getElementById('themeColorMeta');
+        if (themeMeta) {
+          if (state.theme === 'dark') {
+            themeMeta.setAttribute('content', '#0f172a');
+          } else {
+            themeMeta.setAttribute('content', state.sex === 'female' ? '#e11d48' : '#0284c7');
+          }
+        }
+      }
+
+      function getBmiCategory(bmi) {
+        // Asian / Thai BMI reference thresholds
+        if (bmi < 18.5) return { text: 'น้ำหนักน้อย', cls: 'text-sky-600 dark:text-sky-400' };
+        if (bmi < 23.0) return { text: 'สมส่วน', cls: 'text-emerald-600 dark:text-emerald-400' };
+        if (bmi < 25.0) return { text: 'ท้วมเล็กน้อย', cls: 'text-amber-600 dark:text-amber-400' };
+        if (bmi < 30.0) return { text: 'น้ำหนักเกิน', cls: 'text-orange-600 dark:text-orange-400' };
+        return { text: 'อ้วน', cls: 'text-rose-600 dark:text-rose-400' };
+      }
+
+      function calculateProtein() {
+        const weight = Math.max(25, Math.min(250, Number(state.weight) || 68));
+        const height = Math.max(120, Math.min(230, Number(state.height) || 172));
+        const age = Math.max(13, Math.min(100, Number(state.age) || 30));
+        const heightM = height / 100;
+        const bmi = weight / (heightM * heightM);
+
+        const bfNum = state.bodyFat !== '' && state.bodyFat !== null ? Number(state.bodyFat) : NaN;
+        const hasValidBf = !isNaN(bfNum) && bfNum >= 3 && bfNum <= 60;
+
+        let method = 'actual';
+        let methodLabel = 'น้ำหนักตัวจริง';
+        let refWeight = weight;
+        let targetMult = 1.2;
+        let minMult = 1.0;
+        let maxMult = 1.4;
+        let multUnit = 'ก./กก.';
+        let adjustments = [];
+
+        if (hasValidBf) {
+          // Mode 1: Lean Body Mass (LBM)
+          method = 'lbm';
+          methodLabel = 'มวลไร้ไขมัน (LBM)';
+          refWeight = weight * (1 - bfNum / 100);
+          multUnit = 'ก./กก. LBM';
+
+          const lbmBase = {
+            sedentary: 1.15,
+            light: 1.45,
+            moderate: 1.75,
+            active: 2.05,
+            athlete: 2.35,
+          }[state.activity] || 1.75;
+
+          const lbmGoalMod = {
+            lose: 0.25,
+            maintain: 0,
+            gain: 0.20,
+          }[state.goal] || 0;
+
+          targetMult = lbmBase + lbmGoalMod;
+
+          if (age >= 60) {
+            targetMult = Math.max(1.45, Math.min(2.6, targetMult + 0.15));
+            adjustments.push('วัย 60+ ปี (+รักษากล้ามเนื้อ)');
+          }
+
+          minMult = Math.max(1.0, targetMult - 0.15);
+          maxMult = targetMult + 0.20;
+        } else {
+          // Mode 2 or 3: Adjusted Body Weight (when BMI >= 25) or Actual Body Weight
+          if (bmi >= 25.0) {
+            method = 'adjusted';
+            methodLabel = 'น้ำหนักปรับค่าตาม BMI';
+            const idealBmi = state.sex === 'male' ? 22.5 : 21.0;
+            const ibw = idealBmi * heightM * heightM;
+            refWeight = ibw + 0.4 * (weight - ibw);
+          } else {
+            method = 'actual';
+            methodLabel = 'น้ำหนักตัวจริง';
+            refWeight = weight;
+          }
+
+          const baseTable = state.sex === 'male'
+            ? { sedentary: 0.85, light: 1.15, moderate: 1.45, active: 1.75, athlete: 2.00 }
+            : { sedentary: 0.80, light: 1.10, moderate: 1.35, active: 1.65, athlete: 1.85 };
+
+          const goalMod = {
+            lose: 0.25,
+            maintain: 0,
+            gain: 0.20,
+          }[state.goal] || 0;
+
+          targetMult = (baseTable[state.activity] || 1.35) + goalMod;
+
+          if (age >= 60) {
+            targetMult = Math.max(1.10, Math.min(2.20, targetMult + 0.15));
+            adjustments.push('วัย 60+ ปี (+รักษากล้ามเนื้อ)');
+          }
+
+          minMult = Math.max(0.80, targetMult - 0.15);
+          maxMult = targetMult + 0.15;
+        }
+
+        let targetG = refWeight * targetMult;
+        let minG = refWeight * minMult;
+        let maxG = refWeight * maxMult;
+
+        // Female-specific physiological adjustments
+        let extraG = 0;
+        if (state.sex === 'female') {
+          if (state.femaleState === 'pregnant') {
+            extraG = 15;
+            adjustments.push('ตั้งครรภ์ (+15 ก./วัน)');
+          } else if (state.femaleState === 'breastfeeding') {
+            extraG = 25;
+            adjustments.push('ให้นมบุตร (+25 ก./วัน)');
+          }
+        }
+
+        targetG += extraG;
+        minG += extraG;
+        maxG += extraG;
+
+        const targetRounded = Math.round(targetG);
+        const minRounded = Math.round(minG);
+        const maxRounded = Math.round(maxG);
+
+        const meals = Number(state.meals) || 3;
+        const perMeal = Math.round(targetRounded / meals);
+        const perMealMin = Math.round(minRounded / meals);
+        const perMealMax = Math.round(maxRounded / meals);
+        const calories = targetRounded * 4;
+
+        let formulaNote = '';
+        if (method === 'lbm') {
+          formulaNote = `คำนวณจากมวลร่างกายไร้ไขมัน ${refWeight.toFixed(1)} กก. (ไขมัน ${bfNum}%) × ${targetMult.toFixed(2)} ก./กก. LBM`;
+        } else if (method === 'adjusted') {
+          formulaNote = `เนื่องจาก BMI ${bmi.toFixed(1)} (≥ 25) ระบบจึงใช้น้ำหนักปรับค่า ${refWeight.toFixed(1)} กก. แทนน้ำหนักจริง ${weight.toFixed(1)} กก. เพื่อไม่ให้ปริมาณโปรตีนสูงเกินความจำเป็น`;
+        } else {
+          formulaNote = `คำนวณจากน้ำหนักตัวจริง ${refWeight.toFixed(1)} กก. × ${targetMult.toFixed(2)} ก./กก. ตามเพศ ระดับกิจกรรม และเป้าหมาย`;
+        }
+        if (extraG > 0) {
+          formulaNote += ` และบวกเพิ่ม +${extraG} ก./วัน`;
+        }
+
+        return {
+          weight,
+          height,
+          age,
+          bmi,
+          method,
+          methodLabel,
+          refWeight,
+          targetMult,
+          multUnit,
+          targetRounded,
+          minRounded,
+          maxRounded,
+          meals,
+          perMeal,
+          perMealMin,
+          perMealMax,
+          calories,
+          formulaNote,
+          adjustments,
+        };
+      }
+
+      function syncInputsUI() {
+        applyTheme();
+
+        sexBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.sexBtn === state.sex ? 'true' : 'false');
+        });
+
+        activityBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.activity === state.activity ? 'true' : 'false');
+        });
+
+        goalBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.goal === state.goal ? 'true' : 'false');
+        });
+
+        femaleStateBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', btn.dataset.femaleState === state.femaleState ? 'true' : 'false');
+        });
+
+        mealBtns.forEach((btn) => {
+          const active = Number(btn.dataset.meals) === Number(state.meals);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (active) {
+            btn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+            btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          } else {
+            btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+            btn.classList.add('text-slate-500', 'dark:text-slate-400');
+          }
+        });
+
+        // Toggle female-specific options
+        if (state.sex === 'female') {
+          femaleStateBox.classList.remove('hidden');
+        } else {
+          femaleStateBox.classList.add('hidden');
+        }
+
+        // Toggle senior hint
+        if (Number(state.age) >= 60) {
+          seniorHint.classList.remove('hidden');
+        } else {
+          seniorHint.classList.add('hidden');
+        }
+
+        // Toggle clear body fat button
+        if (state.bodyFat !== '' && state.bodyFat !== null) {
+          clearBfBtn.classList.remove('hidden');
+        } else {
+          clearBfBtn.classList.add('hidden');
+        }
+
+        // Sync numeric & range fields without fighting active typing
+        if (document.activeElement !== weightInput) weightInput.value = state.weight;
+        weightRange.value = Math.max(30, Math.min(160, Number(state.weight) || 68));
+
+        if (document.activeElement !== heightInput) heightInput.value = state.height;
+        heightRange.value = Math.max(130, Math.min(210, Number(state.height) || 172));
+
+        if (document.activeElement !== ageInput) ageInput.value = state.age;
+        ageRange.value = Math.max(15, Math.min(85, Number(state.age) || 30));
+
+        if (document.activeElement !== bodyFatInput) bodyFatInput.value = state.bodyFat;
+      }
+
+      function renderResult() {
+        const r = calculateProtein();
+        lastResult = r;
+
+        sexBadge.textContent = state.sex === 'male' ? 'ผู้ชาย' : 'ผู้หญิง';
+        targetGramsEl.textContent = r.targetRounded;
+        rangeTextEl.textContent = `${r.minRounded} – ${r.maxRounded} กรัม/วัน`;
+        minLabelEl.textContent = `ต่ำสุด ${r.minRounded} ก.`;
+        maxLabelEl.textContent = `สูงสุด ${r.maxRounded} ก.`;
+
+        mealCountLabelEl.textContent = r.meals;
+        perMealGramsEl.textContent = r.perMeal;
+        perMealRangeEl.textContent = `${r.perMealMin} – ${r.perMealMax} ก.`;
+
+        methodBadgeEl.textContent = r.methodLabel;
+        bmiValueEl.textContent = r.bmi.toFixed(1);
+        const bmiCat = getBmiCategory(r.bmi);
+        bmiStatusEl.textContent = bmiCat.text;
+        bmiStatusEl.className = `text-xs font-medium ${bmiCat.cls}`;
+
+        refWeightValueEl.textContent = r.refWeight.toFixed(1);
+        multiplierValueEl.textContent = r.targetMult.toFixed(2);
+        multiplierUnitEl.textContent = r.multUnit;
+        proteinCaloriesEl.textContent = r.calories.toLocaleString('th-TH');
+        formulaNoteEl.textContent = r.formulaNote;
+
+        if (r.adjustments.length > 0) {
+          adjustmentsListEl.classList.remove('hidden');
+          adjustmentsListEl.classList.add('flex');
+          adjustmentsListEl.innerHTML = r.adjustments
+            .map((tag) => `<span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">${tag}</span>`)
+            .join('');
+        } else {
+          adjustmentsListEl.classList.add('hidden');
+          adjustmentsListEl.classList.remove('flex');
+          adjustmentsListEl.innerHTML = '';
+        }
+      }
+
+      function updateAll() {
+        syncInputsUI();
+        renderResult();
+        saveState();
+      }
+
+      // Event Listeners
+      themeToggle.addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        updateAll();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        const currentTheme = state.theme;
+        state = { ...DEFAULTS, theme: currentTheme };
+        updateAll();
+        showToast('รีเซ็ตเป็นค่าเริ่มต้นแล้ว');
+      });
+
+      sexBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sex = btn.dataset.sexBtn;
+          if (state.sex === 'male') state.femaleState = 'none';
+          updateAll();
+        });
+      });
+
+      activityBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activity = btn.dataset.activity;
+          updateAll();
+        });
+      });
+
+      goalBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.goal = btn.dataset.goal;
+          updateAll();
+        });
+      });
+
+      femaleStateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.femaleState = btn.dataset.femaleState;
+          updateAll();
+        });
+      });
+
+      mealBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.meals = Number(btn.dataset.meals);
+          updateAll();
+        });
+      });
+
+      weightInput.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v)) {
+          state.weight = v;
+          updateAll();
+        }
+      });
+      weightRange.addEventListener('input', (e) => {
+        state.weight = parseFloat(e.target.value);
+        updateAll();
+      });
+
+      heightInput.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value);
+        if (!isNaN(v)) {
+          state.height = v;
+          updateAll();
+        }
+      });
+      heightRange.addEventListener('input', (e) => {
+        state.height = parseFloat(e.target.value);
+        updateAll();
+      });
+
+      ageInput.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        if (!isNaN(v)) {
+          state.age = v;
+          updateAll();
+        }
+      });
+      ageRange.addEventListener('input', (e) => {
+        state.age = parseInt(e.target.value, 10);
+        updateAll();
+      });
+
+      bodyFatInput.addEventListener('input', (e) => {
+        state.bodyFat = e.target.value.trim();
+        updateAll();
+      });
+
+      clearBfBtn.addEventListener('click', () => {
+        state.bodyFat = '';
+        bodyFatInput.value = '';
+        updateAll();
+      });
+
+      copyBtn.addEventListener('click', () => {
+        if (!lastResult) return;
+        const r = lastResult;
+        const sexLabel = state.sex === 'male' ? 'ผู้ชาย' : 'ผู้หญิง';
+        const summary = [
+          `สรุปเป้าหมายโปรตีนต่อวัน (${sexLabel})`,
+          `• เป้าหมายแนะนำ: ${r.targetRounded} กรัม/วัน (ช่วง ${r.minRounded}–${r.maxRounded} กรัม)`,
+          `• เฉลี่ยต่อมื้อ (${r.meals} มื้อ): ~${r.perMeal} กรัม/มื้อ`,
+          `• สูตรที่ใช้: ${r.methodLabel} (${r.refWeight.toFixed(1)} กก. × ${r.targetMult.toFixed(2)} ${r.multUnit})`,
+          `• BMI: ${r.bmi.toFixed(1)} | พลังงานจากโปรตีน: ${r.calories} kcal`,
+        ].join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(
+            () => showToast('คัดลอกสรุปตัวเลขแล้ว'),
+            () => fallbackCopy(summary)
+          );
+        } else {
+          fallbackCopy(summary);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกสรุปตัวเลขแล้ว');
+        } catch (err) {
+          showToast('ไม่สามารถคัดลอกได้อัตโนมัติ');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // PWA Install Modal & Manifest Setup
+      const installPwaBtn = document.getElementById('installPwaBtn');
+      const pwaModal = document.getElementById('pwaModal');
+      const closePwaModal = document.getElementById('closePwaModal');
+      const nativeInstallBtn = document.getElementById('nativeInstallBtn');
+      const pwaStatusText = document.getElementById('pwaStatusText');
+      const appHeaderIcon = document.getElementById('appHeaderIcon');
+      let deferredPrompt = null;
+
+      function openPwaModal() {
+        pwaModal.classList.remove('hidden');
+        pwaModal.classList.add('flex');
+      }
+      function hidePwaModal() {
+        pwaModal.classList.add('hidden');
+        pwaModal.classList.remove('flex');
+      }
+
+      installPwaBtn.addEventListener('click', () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then((choice) => {
+            if (choice.outcome === 'accepted') {
+              showToast('กำลังติดตั้งแอปลงอุปกรณ์...');
+            }
+            deferredPrompt = null;
+            nativeInstallBtn.classList.add('hidden');
+          });
+        } else {
+          openPwaModal();
+        }
+      });
+
+      closePwaModal.addEventListener('click', hidePwaModal);
+      pwaModal.addEventListener('click', (e) => {
+        if (e.target === pwaModal) hidePwaModal();
+      });
+
+      nativeInstallBtn.addEventListener('click', () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choice) => {
+          if (choice.outcome === 'accepted') {
+            showToast('กำลังติดตั้งแอปลงอุปกรณ์...');
+            hidePwaModal();
+          }
+          deferredPrompt = null;
+          nativeInstallBtn.classList.add('hidden');
+        });
+      });
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        nativeInstallBtn.classList.remove('hidden');
+        pwaStatusText.textContent = 'สถานะ: เบราว์เซอร์นี้พร้อมติดตั้งแอปได้ทันที กดปุ่มด้านบนเพื่อติดตั้ง';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        nativeInstallBtn.classList.add('hidden');
+        hidePwaModal();
+        showToast('ติดตั้งแอปคำนวณโปรตีนเรียบร้อยแล้ว');
+      });
+
+      // Inject dynamic Web App Manifest when not already linked
+      if (!document.querySelector('link[rel="manifest"]')) {
+        try {
+          const iconSrc = appHeaderIcon ? appHeaderIcon.src : '';
+          const manifestObj = {
+            name: 'คำนวณโปรตีนต่อวัน | Smart Hybrid Protein Calculator',
+            short_name: 'คำนวณโปรตีน',
+            description: 'โปรแกรมคำนวณปริมาณโปรตีนที่ควรได้รับต่อวัน สูตรไฮบริดอัจฉริยะ แยกชาย-หญิง',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#0284c7',
+            icons: iconSrc ? [
+              { src: iconSrc, sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
+              { src: iconSrc, sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
+            ] : []
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        } catch (err) {
+          // Ignore blob manifest errors
+        }
+      }
+
+      // Register Service Worker for full offline PWA support
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Initial render
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
